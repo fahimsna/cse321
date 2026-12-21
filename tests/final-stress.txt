@@ -1,0 +1,168 @@
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 1 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+init: starting sh
+$ 
+
+===== FORK FAILURE: 12 x 'pstest 5 &' to exhaust NPROC=64 =====
+pstest 5 &
+$ Creating 5 child processes...
+Child created. PID: 6
+Child created. PID: 7
+Child created. PID: 8
+Child created. PID: 9
+Child created. PID: 5
+pstest 5 &
+Creating 5 child processes...
+Child created. PID: 12
+Child created. PID: 13
+Child created. PID: 14
+Child created. PID: 15
+Child create$ d. PID: 16
+pstest 5 &
+Creating 5 child processes...
+Child created. PID: 19
+Child created. PID: 20
+Child created. PID: 21
+Child created. PID: 22
+Child created. PID: 23
+$ pstest 5 &
+Creating 5 child processes...
+Child created. PID: 26
+Child created. PID: 27
+Child created. PID: 28
+Child created. PID: 29
+Child created. PID: 30
+$ pstest 5 &
+Creating 5 child processes...
+Child created. PID: 33
+Child created. PID: 34
+Child created. PID: 35
+Child created. PID: 36
+Child created. PID: 37
+$ pstest 5 &
+Creating 5 child processes...
+Child created. PID: 40
+Child created. PID: 41
+Child created. PID: 42
+Child created. PID: 43
+Child created. PID: 44
+$ pstest 5 &
+Creating 5 child processes...
+Child created. PID: 47
+Child created. PID: 48
+Child created. PID: 49
+Child created. PID: 50
+Child created. PID: 51
+$ pstest 5 &
+Creating 5 child processes...
+Child created. PID: 54
+Child created. PID: 55
+Child created. PID: 56
+Child created. PID: 57
+Child created. PID: 58
+$ pstest 5 &
+Creating 5 child processes...
+Child created. PID: 61
+Child created. PID: 62
+Child created. PID: 63
+Child created. PID: 64
+Child created. PID: 65
+$ pstest 5 &
+$ Creating 5 child processes...
+Child created. PID: 69
+Child created. PID: 70
+Child created. PID: 71
+Child created. PID: 72
+Child created. PID: 68
+pstest 5 &
+$ Creating 5 child processes...
+Error: fork() failed after creating 1 child processes.
+Child created. PID: 75
+pstest 5 &
+fork
+init: starting sh
+$ pscount
+fork
+init: starting sh
+$ psstat
+fork
+init: starting sh
+$ 
+
+===== wait for every background pstest to finish =====
+All child processes have terminated.
+All child processes have terminated.
+All child processes have terminated.
+All child processes have terminated.
+All child processes have terminated.
+All child processes have terminated.
+All child processes have terminated.
+All child processes have terminated.
+All child processes have terminated.
+All child processes have terminated.
+Collected 1 child processes.
+
+$ 
+
+===== AFTER CLEANUP (expect 3 allocated, 61 unused) =====
+pscount
+Total allocated processes: 3
+$ psstat
+Process Table Statistics
+Total Process Slots : 64
+Allocated Processes : 3
+USED                : 0
+SLEEPING            : 2
+RUNNABLE            : 0
+RUNNING             : 1
+ZOMBIE              : 0
+UNUSED              : 61
+$ ps
+
+1 sleep  init
+78 sleep  sh
+81 run    ps
+$ 
+
+===== ZOMBIE visibility: 'zombie &' then 'psfilter 5' (5 attempts) =====
+zombie &
+psfilter 5
+$ PID    STATE       NAME
+85     ZOMBIE      zombie
+Total matching processes: 1
+$ zombie &
+psfilter 5
+$ PID    STATE       NAME
+88     ZOMBIE      zombie
+Total matching processes: 1
+$ zombie &
+psfilter 5
+$ PID    STATE       NAME
+92     ZOMBIE      zombie
+Total matching processes: 1
+$ zombie &
+psfilter 5
+$ PID    STATE       NAME
+96     ZOMBIE      zombie
+Total matching processes: 1
+$ zombie &
+psfilter 5
+$ PID    STATE       NAME
+100    ZOMBIE      zombie
+Total matching processes: 1
+$ 
+$ 
+
+===== AFTER ZOMBIES REAPED =====
+pscount
+Total allocated processes: 3
+$ psfilter 5
+No matching processes found.
+Total matching processes: 0
+$ 
+
+===== END =====
+QEMU: Terminated
+

@@ -1,0 +1,396 @@
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 1 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+init: starting sh
+$ 
+
+===== TC1 Existing ps =====
+ps
+
+1 sleep  init
+2 sleep  sh
+3 run    ps
+$ 
+
+===== TC2 Existing sleep =====
+sleep 10
+$ 
+
+===== TC3 Search init =====
+psinfo 1
+Process ID    : 1
+Process Name  : init
+Process State : SLEEPING
+Memory Size   : 16384 bytes
+$ 
+
+===== TC4 Search shell =====
+ps
+
+1 sleep  init
+2 sleep  sh
+6 run    ps
+$ psinfo 2
+Process ID    : 2
+Process Name  : sh
+Process State : SLEEPING
+Memory Size   : 20480 bytes
+$ 
+
+===== TC5 Nonexistent process =====
+psinfo 9999
+Error: Process not found.
+$ 
+
+===== TC6 Invalid PID =====
+psinfo -1
+Error: Invalid PID.
+$ 
+
+===== TC7 Missing PID =====
+psinfo
+Usage: psinfo <pid>
+$ 
+
+===== TC8 Sleeping processes =====
+psfilter 2
+PID    STATE       NAME
+1      SLEEPING    init
+2      SLEEPING    sh
+Total matching processes: 2
+$ 
+
+===== TC9 Running processes =====
+psfilter 4
+PID    STATE       NAME
+12     RUNNING     psfilter
+Total matching processes: 1
+$ 
+
+===== TC10 No matching process =====
+psfilter 5
+No matching processes found.
+Total matching processes: 0
+$ 
+
+===== TC11 Invalid state =====
+psfilter 9
+Error: Invalid process state.
+$ 
+
+===== TC12 Unused slots =====
+psfilter 0
+Error: Invalid process state.
+$ 
+
+===== TC13 Missing state =====
+psfilter
+Usage: psfilter <state>
+1 - USED
+2 - SLEEPING
+3 - RUNNABLE
+4 - RUNNING
+5 - ZOMBIE
+$ 
+
+===== TC14 Count allocated =====
+pscount
+Total allocated processes: 3
+$ 
+
+===== TC15 Process statistics =====
+psstat
+Process Table Statistics
+Total Process Slots : 64
+Allocated Processes : 3
+USED                : 0
+SLEEPING            : 2
+RUNNABLE            : 0
+RUNNING             : 1
+ZOMBIE              : 0
+UNUSED              : 61
+$ 
+
+===== TC16 One child =====
+pstest 1
+Creating 1 child processes...
+Child created. PID: 20
+All child processes have terminated.
+$ 
+
+===== TC17 Multiple children =====
+pstest 3
+Creating 3 child processes...
+Child created. PID: 22
+Child cChild created. PID: 24
+reated. PID: 23
+All child processes have terminated.
+$ 
+
+===== TC18 Background monitoring =====
+pscount
+Total allocated processes: 3
+$ pstest 3 &
+$ Creating 3 child processes...
+Child created. PID: 29
+Child created. PID: 30
+Child created. PID: 28
+ps
+
+1 sleep  init
+2 sleep  sh
+28 sleep  pstest
+27 sleep  pstest
+29 sleep  pstest
+30 sleep  pstest
+31 run    ps
+$ All child processes have terminated.
+
+$ 
+
+===== TC19 Search temporary child =====
+pstest 3 &
+Creating 3 child processes...
+Child created. PID: 34
+Child created. PID: 35
+Child created. PID: 36
+$ psinfo 36
+Process ID    : 36
+Process Name  : pstest
+Process State : SLEEPING
+Memory Size   : 16384 bytes
+$ All child processes have terminated.
+
+$ ps
+
+1 sleep  init
+2 sleep  sh
+38 run    ps
+$ 
+
+===== TC20 Filter temporary children =====
+pstest 3 &
+Creating 3 child processes...
+Child created. PID: 41
+Child created. PID: 42
+Child created. PID: 43
+$ psfilter 2
+PID    STATE       NAME
+1      SLEEPING    init
+2      SLEEPING    sh
+40     SLEEPING    pstest
+41     SLEEPING    pstest
+42     SLEEPING    pstest
+43     SLEEPING    pstest
+Total matching processes: 6
+$ All child processes have terminated.
+
+$ 
+
+===== TC21 Count temporary processes =====
+pscount
+Total allocated processes: 3
+$ pstest 3 &
+Creating 3 child processes...
+Child created. PID: 48
+Child created. PID: 49
+Child created. PID: 50
+$ pscount
+Total allocated processes: 7
+$ All child processes have terminated.
+
+$ 
+
+===== TC22 Statistics with temporary processes =====
+pstest 3 &
+Creating 3 child processes...
+Child created. PID: 54
+Child created. PID: 55
+Child created. PID: 56
+$ psstat
+Process Table Statistics
+Total Process Slots : 64
+Allocated Processes : 7
+USED                : 0
+SLEEPING            : 6
+RUNNABLE            : 0
+RUNNING             : 1
+ZOMBIE              : 0
+UNUSED              : 57
+$ All child processes have terminated.
+
+$ 
+
+===== TC23 After termination =====
+pstest 3 &
+Creating 3 child processes...
+Child created. PID: 60
+Child created. PID: 61
+Child created. PID: 62
+$ All child processes have terminated.
+
+$ ps
+
+1 sleep  init
+2 sleep  sh
+63 run    ps
+$ pscount
+Total allocated processes: 3
+$ psstat
+Process Table Statistics
+Total Process Slots : 64
+Allocated Processes : 3
+USED                : 0
+SLEEPING            : 2
+RUNNABLE            : 0
+RUNNING             : 1
+ZOMBIE              : 0
+UNUSED              : 61
+$ 
+
+===== TC24 Search terminated process =====
+psinfo 36
+Error: Process not found.
+$ 
+
+===== TC25 Maximum children =====
+pstest 5
+Creating 5 child processes...
+Child created. PID: 68
+Child created. PID: 69
+Child created. PID: 70
+Child created. PID: 71
+Child created. PID: 72
+All child processes have terminated.
+$ 
+
+===== TC26 Invalid child count =====
+pstest 6
+Error: Number of children must be between 1 and 5.
+$ pstest 0
+Error: Number of children must be between 1 and 5.
+$ 
+
+===== TC27 Non-numerical arguments =====
+psinfo abc
+Error: Invalid PID.
+$ psfilter abc
+Error: Invalid process state.
+$ pstest abc
+Error: Number of children must be between 1 and 5.
+$ 
+
+===== TC28 Repeated execution =====
+psinfo 1
+Process ID    : 1
+Process Name  : init
+Process State : SLEEPING
+Memory Size   : 16384 bytes
+$ psfilter 2
+PID    STATE       NAME
+1      SLEEPING    init
+2      SLEEPING    sh
+Total matching processes: 2
+$ pscount
+Total allocated processes: 3
+$ psstat
+Process Table Statistics
+Total Process Slots : 64
+Allocated Processes : 3
+USED                : 0
+SLEEPING            : 2
+RUNNABLE            : 0
+RUNNING             : 1
+ZOMBIE              : 0
+UNUSED              : 61
+$ psinfo 1
+Process ID    : 1
+Process Name  : init
+Process State : SLEEPING
+Memory Size   : 16384 bytes
+$ psfilter 2
+PID    STATE       NAME
+1      SLEEPING    init
+2      SLEEPING    sh
+Total matching processes: 2
+$ pscount
+Total allocated processes: 3
+$ psstat
+Process Table Statistics
+Total Process Slots : 64
+Allocated Processes : 3
+USED                : 0
+SLEEPING            : 2
+RUNNABLE            : 0
+RUNNING             : 1
+ZOMBIE              : 0
+UNUSED              : 61
+$ 
+
+===== TC29 System stability =====
+ps
+
+1 sleep  init
+2 sleep  sh
+86 run    ps
+$ sleep 10
+$ echo hello
+hello
+$ 
+
+===== EXTRA edge cases =====
+psinfo 0
+Error: Invalid PID.
+$ psinfo 1 2
+Usage: psinfo <pid>
+$ psinfo 99999999999
+Error: Invalid PID.
+$ psinfo -2147483649
+Error: Invalid PID.
+$ psfilter 1
+No matching processes found.
+Total matching processes: 0
+$ psfilter 3
+No matching processes found.
+Total matching processes: 0
+$ psfilter -3
+Error: Invalid process state.
+$ pscount x
+Usage: pscount
+$ psstat x
+Usage: psstat
+$ pstest
+Usage: pstest <n>
+$ pstest 1 2
+Usage: pstest <n>
+$ pstest -1
+Error: Number of children must be between 1 and 5.
+$ sleep
+Usage: sleep <ticks>
+$ sleep abc
+Error: Invalid number of ticks.
+$ 
+
+===== EXTRA zombie visibility =====
+zombie &
+$ psfilter 5
+No matching processes found.
+Total matching processes: 0
+$ pscount
+Total allocated processes: 3
+$ psstat
+Process Table Statistics
+Total Process Slots : 64
+Allocated Processes : 3
+USED                : 0
+SLEEPING            : 2
+RUNNABLE            : 0
+RUNNING             : 1
+ZOMBIE              : 0
+UNUSED              : 61
+$ 
+
+===== END =====
+QEMU: Terminated
+
